@@ -223,7 +223,7 @@ double W11_local_elem( const Gauge& V , const SingleStaple& S , const LocalPlaqu
   ans += __real__( Trace(tmp) );
   tmp = V(x,mu) * S(xm,nu,rho,0);
   tmp = tmp * Hermite( V(xn,mu) );
-  tmp = tmp * Hermite( S(x,nu,mu,1) );
+  tmp = tmp * Hermite( S(x,nu,mu,-1) );
   ans += __real__( Trace(tmp) );
   return ans;
 }

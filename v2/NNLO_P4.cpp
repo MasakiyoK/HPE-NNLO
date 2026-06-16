@@ -147,7 +147,7 @@ double P9_local( const Gauge& V , const SingleStaple& S , const Site& x , double
     tmp1 = S(x,0,mu,1) * V(xt,0);
     tmp += tmp1 * S(xt2,0,mu,1);
     tmp1 = S(x,0,mu,-1) * V(xt,0);
-    tmp += tmp1 * S(xt2,0,mu,1);
+    tmp += tmp1 * S(xt2,0,mu,-1);
   }
   tmp = tmp * V(x-0,0);
   return 32. * __real__( Trace(tmp) );

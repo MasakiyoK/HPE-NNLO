@@ -1,24 +1,28 @@
-std::array<double,25> CalcHPE_W( const Gauge& V , int* idx = [] ){
+std::array<double,25> CalcHPE_W( const Gauge& V , std::vector<int> const& idx = {} ){
     StopWatch sw , sw2;
     std::array<double,25> ans;
+    std::array<double,25> time;
     SingleStaple S(V);
     mdp << "SS: " << sw() << endl;
     sw.Reset();
-    Calc_LocalPlaquette(V,S);
+    Calc_LocalElements(V,S);
     mdp << "LP: " << sw() << endl;
     sw2.Reset();
     double sum = 0.;
     for( int i=0 ; i<25 ; i++ ){
         sw.Reset();
         const double tmp = NNLO_W( V , S , i );
-        mdp << i+1 << " " << tmp << "  " << sw() << " / ";
 	ans[i] = tmp;
+	time[i] = sw();
         sum += tmp;
+	if( idx.empty() )
+	  mdp << i+1 << " " << ans[i] << "  " << time[i] << " / ";
     }
-    mdp << endl;
+    for( auto i : idx )
+      mdp << i << " " << ans[i-1] << "  " << time[i-1] << endl;
     mdp << "total: " << sum << " " << sw2() << endl;
     sw.Reset();
-    mdp << "Total: " << NNLO_Wall( V , S ) << "  " << sw() << endl;
+    mdp << "Total: " << NNLO_W( V , S ) << "  " << sw() << endl;
     return ans;
 }
 
