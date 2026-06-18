@@ -128,7 +128,7 @@ double _Complex Safe_local1( const Gauge& V , const Site& x , const std::vector<
   double _Complex ans = 0.;
   //for(int y : traj) std::cout << y << ' ';
   //std::cout << '\n';
-
+  /*
   for( int origin=0 ; origin<len ; origin++ ){
     auto xh = x;
     tmp = 1.;
@@ -147,6 +147,38 @@ double _Complex Safe_local1( const Gauge& V , const Site& x , const std::vector<
     }
     ans += Trace(tmp) / (double)len;
   }
+  */
+  auto xh = x;
+  tmp = 1.;
+  for( int n=0 ; n<len ; n++ ){
+    const int dir = traj[n];
+    const int mu = std::abs(dir) % 4;//(1,2,3,4)-->(1,2,3,0)
+    if( dir>0 ){
+      tmp = tmp * V(xh,mu);
+      xh = xh + mu;
+    }
+    else{
+      xh = xh - mu;
+      tmp = tmp * Hermite(V(xh,mu));
+    }
+  }
+  ans += Trace(tmp) / (double)len;
+  for( int n=0 ; n<len-1 ; n++ ){
+    const int dir = traj[n];
+    const int mu = std::abs(dir) % 4;//(1,2,3,4)-->(1,2,3,0)
+    if( dir>0 ){
+      tmp = Hermite(V(xh,mu)) * tmp;
+      tmp = tmp * V(xh,mu);
+      xh = xh + mu;
+    }
+    else{
+      xh = xh - mu;
+      tmp = V(xh,mu) * tmp;
+      tmp = tmp * Hermite(V(xh,mu));
+    }
+    ans += Trace(tmp) / (double)len;
+  }
+  
   return ans;
 }
 
@@ -165,7 +197,7 @@ double _Complex TrajSum_safe( const Gauge& V , const vector<vector<int>> trajlis
   return -2. * ans / V.lattice().size();
 }
 
-std::array<double,25> NNLO_W_safe_decomp( const Gauge& V , bool disp=true )
+std::array<double,25> NNLO_W_safe_decomp( const Gauge& V , bool disp=false )
 {
   std::array<double,25> ans;
   for( int i=0 ; i<25 ; i++ ){
@@ -178,7 +210,7 @@ std::array<double,25> NNLO_W_safe_decomp( const Gauge& V , bool disp=true )
   return ans;
 }
 
-double NNLO_W_safe( const Gauge& V , bool disp=true )
+double NNLO_W_safe( const Gauge& V , bool disp=false )
 {
   double ans = 0.;
   for( int i=0 ; i<25 ; i++ ){
@@ -192,7 +224,7 @@ double NNLO_W_safe( const Gauge& V , bool disp=true )
   return ans;
 }
 
-std::array<double _Complex,25> NNLO_P_safe_decomp( const Gauge& V , bool disp=true )
+std::array<double _Complex,25> NNLO_P4_safe_decomp( const Gauge& V , bool disp=false )
 {
   std::array<double _Complex,25> ans;
   for( int i=0 ; i<25 ; i++ ){
@@ -205,13 +237,27 @@ std::array<double _Complex,25> NNLO_P_safe_decomp( const Gauge& V , bool disp=tr
   return ans;
 }
 
-double _Complex NNLO_P_safe( const Gauge& V , bool disp=true )
+double _Complex NNLO_P4_safe( const Gauge& V , bool disp=false )
 {
-  double _Complex ans;
+  double _Complex ans = 0.;
   for( int i=0 ; i<25 ; i++ ){
     if( P8Nt4D[i]==0 ) continue;
     double _Complex tmp = -TrajSum_safe( V , MakeTrajListP(P8Nt4traj[i]) );
     tmp *= P8Nt4D[i] / cyclic_symmetry(P8Nt4traj[i]);
+    ans += tmp;
+    if(disp) mdp << i+1 << " " << tmp << " / ";
+  }
+  if(disp) mdp << endl;
+  return ans;
+}
+
+double _Complex NNLO_W10_safe( const Gauge& V , bool disp=false )
+{
+  double _Complex ans = 0.;
+  for( int i=0 ; i<W10traj.size() ; i++ ){
+    if( W10D[i]==0 ) continue;
+    double tmp = __real__(TrajSum_safe( V , MakeTrajList(W10traj[i])) );
+    tmp *= W10D[i] / cyclic_symmetry(W10traj[i]);
     ans += tmp;
     if(disp) mdp << i+1 << " " << tmp << " / ";
   }
