@@ -1,90 +1,32 @@
 #include <algorithm>
+#include "nnlo_traj_list.cpp" 
+#include "n3lo_traj_list.cpp" 
 
-std::vector<std::vector<int>> Wtraj =
+int cyclic_symmetry(const std::vector<int>& traj)
 {
-  { 1, 1, 1, 2, -1, -1, -1, -2 },
-  { 1, 2, -1, -2, -1,  2,  1, -2 },
-  { 1, 2, -1, -2, -1, -2,  1,  2 },
-  { 1, 2, -1, -2, -2, -1,  2,  1 },
-  { 1, 2, -1, -2,  1,  2, -1, -2 },
-  { 1, 1, 2, -1,  2, -1, -2, -2 },
-  { 1, 1, 2,  2, -1, -1, -2, -2 },
-
-  { 1, 2, -1, -2,  3,  2, -3, -2 },
-  { 1, 2, -1, -2,  3, -1, -3,  1 },
-  { 1, 2, -1, -2, -1,  3,  1, -3 },
-  { 1, 1, 2, -1, -1,  3, -2, -3 },
-  { 1, 2,  3, -2, -1,  2, -3, -2 },
-  { 1, 2,  3, -2, -1, -2, -3,  2 },
-  { 1, 1, 2, -1,  3, -1, -3, -2 },
-  { 1, 2,  3, -2, -2, -1,  2, -3 },
-  { 1, 1, 2,  3, -1, -1, -3, -2 },
-  { 1, 1, 2,  3, -1, -1, -2, -3 },
-  { 1, 2,  3,  3, -1, -3, -2, -3 },
-
-  { 1, 2, -1, -2,  3,  4, -3, -4 },
-  { 1, 2,  3, -2, -1,  4, -3, -4 },
-  { 1, 2,  3, -2,  4, -1, -4, -3 },
-  { 1, 2,  3, -1,  4, -3, -2, -4 },
-  { 1, 2,  3, -1,  4, -2, -3, -4 },
-  { 1, 2,  3,  4, -1, -4, -2, -3 },
-  { 1, 2,  3,  4, -1, -2, -3, -4 }
-};
-std::vector<int> WD =
-{ -128, 32, -32, 64, 32, -64, -128, 32, 32, 0,
-  -64, -32, -32, -32, -32, -64, -64, -32, 16, -32,
-  -16, -32, -32, -16, -16
-};
-
-std::vector<std::vector<int>> Ptraj =
-{
-  {4,4,4,4,4,4,4,4},
-  {4,4,4,4,4,1,-4,-1},
-
-  {4,4,4,1,1,4,-1,-1},
-  {4,4,1,1,4,4,-1,-1},
-  {4,4,1,4,1,4,-1,-1},
-  {4,4,1,1,4,-1,4,-1},
-  {4,1,4,4,1,4,-1,-1},
-  {4,1,4,1,4,-1,4,-1},
-  {4,1,4,-1,4,1,4,-1},
-
-  {4,4,4,4,1,2,-1,-2},
-  {4,4,4,1,4,2,-1,-2},
-  {4,4,4,1,2,4,-1,-2},
-  {4,4,4,1,2,-1,4,-2},
-  {4,4,1,4,4,2,-1,-2},
-  {4,4,1,2,4,4,-1,-2},
-  {4,4,1,4,2,4,-1,-2},
-  {4,4,1,4,2,-1,4,-2},
-  {4,4,1,2,4,-1,4,-2},
-  {4,1,4,2,4,-1,4,-2},
-
-  {4,4,4,1,2,4,-2,-1},
-  {4,4,1,2,4,4,-2,-1},
-  {4,4,1,4,2,4,-2,-1},
-  {4,4,1,2,4,-2,4,-1},
-  {4,1,4,4,2,4,-2,-1},
-  {4,1,4,2,4,-2,4,-1}
-};
-std::vector<int> PD =
-{
-  -512, -128, 128, 128, 64, 64, 64, 32, 32, -64,
-  0, 0, 0, 0, 0, 32, 32, 32, 32, 64, 64, 32, 32,
-  32, 32
-};
+    const int n = traj.size();
+    int count = 0;
+    for (int shift = 0; shift < n; ++shift) {
+        bool same = true;
+        for (int i = 0; i < n; ++i) {
+            if (traj[i] != traj[(i + shift) % n]) {
+                same = false;
+                break;
+            }
+        }
+        if (same) ++count;
+    }
+    return count;
+}
 
 bool cyclic_equal(const std::vector<int>& a,
                   const std::vector<int>& b)
 {
     if (a.size() != b.size()) return false;
-
     std::vector<int> aa;
     aa.reserve(2 * a.size());
-
     aa.insert(aa.end(), a.begin(), a.end());
     aa.insert(aa.end(), a.begin(), a.end());
-
     return std::search(
         aa.begin(), aa.end(),
         b.begin(), b.end()
@@ -96,26 +38,12 @@ bool path_equal(const std::vector<int>& a,
 {
     if (cyclic_equal(a, b))
         return true;
-
     std::vector<int> rev;
     rev.reserve(a.size());
-
     for (auto it = a.rbegin(); it != a.rend(); ++it)
         rev.push_back(-*it);
-
     return cyclic_equal(rev, b);
 }
-
-static constexpr int P4[24][4] = {
-  {0,1,2,3} , {0,1,3,2} , {0,2,1,3} , {0,2,3,1} , {0,3,1,2} , {0,3,2,1} ,
-  {1,0,2,3} , {1,0,3,2} , {1,2,0,3} , {1,2,3,0} , {1,3,0,2} , {1,3,2,0} ,
-  {2,0,1,3} , {2,0,3,1} , {2,1,0,3} , {2,1,3,0} , {2,3,0,1} , {2,3,1,0} ,
-  {3,0,1,2} , {3,0,2,1} , {3,1,0,2} , {3,1,2,0} , {3,2,0,1} , {3,2,1,0}
-};
-static constexpr int slist4[16][4] = {
-  {1,1,1,1},{1,1,1,-1},{1,1,-1,1},{1,1,-1,-1},{1,-1,1,1},{1,-1,1,-1},{1,-1,-1,1},{1,-1,-1,-1},
-  {-1,1,1,1},{-1,1,1,-1},{-1,1,-1,1},{-1,1,-1,-1},{-1,-1,1,1},{-1,-1,1,-1},{-1,-1,-1,1},{-1,-1,-1,-1}
-};
 
 std::vector<int> TrajConvert( const std::vector<int> traj ,
 			      const int mulist[4] ,
@@ -133,6 +61,17 @@ std::vector<int> TrajConvert( const std::vector<int> traj ,
 
 std::vector<std::vector<int> > MakeTrajList( const std::vector<int> traj )
 {
+  static constexpr int P4[24][4] = {
+    {0,1,2,3} , {0,1,3,2} , {0,2,1,3} , {0,2,3,1} , {0,3,1,2} , {0,3,2,1} ,
+    {1,0,2,3} , {1,0,3,2} , {1,2,0,3} , {1,2,3,0} , {1,3,0,2} , {1,3,2,0} ,
+    {2,0,1,3} , {2,0,3,1} , {2,1,0,3} , {2,1,3,0} , {2,3,0,1} , {2,3,1,0} ,
+    {3,0,1,2} , {3,0,2,1} , {3,1,0,2} , {3,1,2,0} , {3,2,0,1} , {3,2,1,0}
+  };
+  static constexpr int slist4[16][4] = {
+    {1,1,1,1},{1,1,1,-1},{1,1,-1,1},{1,1,-1,-1},{1,-1,1,1},{1,-1,1,-1},{1,-1,-1,1},{1,-1,-1,-1},
+    {-1,1,1,1},{-1,1,1,-1},{-1,1,-1,1},{-1,1,-1,-1},{-1,-1,1,1},{-1,-1,1,-1},{-1,-1,-1,1},{-1,-1,-1,-1}
+  };
+
   const int len = traj.size();
   std::vector<std::vector<int> > tlist;
   tlist.push_back( traj );
@@ -152,16 +91,16 @@ std::vector<std::vector<int> > MakeTrajList( const std::vector<int> traj )
   return tlist;
 }  
 
-static constexpr int P3[6][4] = {
-  {0,1,2,3},  {0,2,1,3},  {1,0,2,3},  {1,2,0,3},  {2,0,1,3},  {2,1,0,3}
-};
-static constexpr int slist3[8][4] = {
-  {1,1,1,1},{1,1,-1,1},{1,-1,1,1},{1,-1,-1,1},
-  {-1,1,1,1},{-1,1,-1,1},{-1,-1,1,1},{-1,-1,-1,1}
-};
-
 std::vector<std::vector<int> > MakeTrajListP( const std::vector<int> traj )
 {
+  static constexpr int P3[6][4] = {
+    {0,1,2,3},  {0,2,1,3},  {1,0,2,3},  {1,2,0,3},  {2,0,1,3},  {2,1,0,3}
+  };
+  static constexpr int slist3[8][4] = {
+    {1,1,1,1},{1,1,-1,1},{1,-1,1,1},{1,-1,-1,1},
+    {-1,1,1,1},{-1,1,-1,1},{-1,-1,1,1},{-1,-1,-1,1}
+  };
+
   const int len = traj.size();
   std::vector<std::vector<int> > tlist;
   tlist.push_back( traj );
@@ -226,25 +165,126 @@ double _Complex TrajSum_safe( const Gauge& V , const vector<vector<int>> trajlis
   return -2. * ans / V.lattice().size();
 }
 
-std::array<double,25> NNLO_W_safe( const Gauge& V )
+std::array<double,25> NNLO_W_safe_decomp( const Gauge& V , bool disp=true )
 {
   std::array<double,25> ans;
   for( int i=0 ; i<25 ; i++ ){
-    ans[i] = __real__(TrajSum_safe( V , MakeTrajList(Wtraj[i])) ) * WD[i];
-    mdp << i+1 << " " << ans[i] << " / ";
+    if( W8D[i]==0 ) continue;
+    ans[i] = __real__(TrajSum_safe( V , MakeTrajList(W8traj[i])) ) * W8D[i];
+    ans[i] /= cyclic_symmetry(W8traj[i]);
+    if(disp) mdp << i+1 << " " << ans[i] << " / ";
   }
-  //mdp << ans << endl;
+  if(disp) mdp << endl;
   return ans;
 }
 
-std::array<double _Complex,25> NNLO_P_safe( const Gauge& V )
+double NNLO_W_safe( const Gauge& V , bool disp=true )
+{
+  double ans = 0.;
+  for( int i=0 ; i<25 ; i++ ){
+    if( W8D[i]==0 ) continue;
+    double tmp = __real__(TrajSum_safe( V , MakeTrajList(W8traj[i])) );
+    tmp *= W8D[i] / cyclic_symmetry(W8traj[i]);
+    ans += tmp;
+    if(disp) mdp << i+1 << " " << tmp << " / ";
+  }
+  if(disp) mdp << endl;
+  return ans;
+}
+
+std::array<double _Complex,25> NNLO_P_safe_decomp( const Gauge& V , bool disp=true )
 {
   std::array<double _Complex,25> ans;
   for( int i=0 ; i<25 ; i++ ){
-    auto tl = MakeTrajListP(Ptraj[i]);
-    ans[i] = -TrajSum_safe( V , MakeTrajListP(Ptraj[i]) ) * PD[i];
-    mdp << i+1 << " " << ans[i] << " / ";
+    if( P8Nt4D[i]==0 ) continue;
+    ans[i] = -TrajSum_safe( V , MakeTrajListP(P8Nt4traj[i]) ) * P8Nt4D[i];
+    ans[i] /= cyclic_symmetry(P8Nt4traj[i]);
+    if(disp) mdp << i+1 << " " << ans[i] << " / ";
   }
-  //mdp << ans << endl;
+  if(disp) mdp << endl;
   return ans;
+}
+
+double _Complex NNLO_P_safe( const Gauge& V , bool disp=true )
+{
+  double _Complex ans;
+  for( int i=0 ; i<25 ; i++ ){
+    if( P8Nt4D[i]==0 ) continue;
+    double _Complex tmp = -TrajSum_safe( V , MakeTrajListP(P8Nt4traj[i]) );
+    tmp *= P8Nt4D[i] / cyclic_symmetry(P8Nt4traj[i]);
+    ans += tmp;
+    if(disp) mdp << i+1 << " " << tmp << " / ";
+  }
+  if(disp) mdp << endl;
+  return ans;
+}
+
+void TrajList8()
+{
+  int sumW = 0;
+  double sum_tr = 0.;
+  mdp << "W:" << endl;
+  for( int i=0 ; i<25 ; i++ ){
+    const auto& traj = W8traj[i];
+    const int Ntraj = MakeTrajList(traj).size();
+    const int Ndeg = cyclic_symmetry(traj);
+    const int D = W8D[i];
+    const int free = -6 * Ntraj * D / Ndeg;
+    mdp << i+1 << ": ";
+    for(int t : traj)
+      mdp << t << ' ';
+    mdp << " : "
+	<< Ntraj << " "
+	<< Ndeg << " "
+	<< D << " "
+	<< free << endl;
+    sumW += free;
+    if(D) sum_tr += (double)Ntraj / Ndeg;
+  }
+  mdp << "sum = " << sumW;
+  //This value should be 245952
+  mdp << " / sum_traj = " << sum_tr << endl;
+
+  sumW = 0 , sum_tr = 0.;
+  mdp << "P:" << endl;
+  for( int i=0 ; i<25 ; i++ ){
+    const auto& traj = P8Nt4traj[i];
+    const int Ntraj = MakeTrajListP(traj).size();
+    const int Ndeg = cyclic_symmetry(traj);
+    const int D = P8Nt4D[i];
+    const int free = 6 * Ntraj * D / Ndeg;
+    mdp << i+1 << ": ";
+    for(int t : traj)
+      mdp << t << ' ';
+    mdp << " : "
+	<< Ntraj << " "
+	<< Ndeg << " "
+	<< D << " "
+	<< free << endl;
+    sumW += free;
+    if(D) sum_tr += (double)Ntraj / Ndeg;
+  }
+  mdp << "sum = " << sumW;
+  //This value should be 45408
+  mdp << " / sum_traj = " << sum_tr << endl;
+}
+
+void TrajList10()
+{
+  int sumW = 0;
+  double sum_tr = 0.;
+  mdp << "W:" << endl;
+  int N = W10traj.size();
+  for( int i=0 ; i<N ; i++ ){
+    const auto& traj = W10traj[i];
+    const int Ntraj = MakeTrajList(traj).size();
+    const int Ndeg = cyclic_symmetry(traj);
+    const int D = W10D[i];
+    const int free = -6 * Ntraj * D / Ndeg;
+    sumW += free;
+    if(D) sum_tr += (double)Ntraj / Ndeg;
+  }
+  mdp << "sum = " << sumW;
+  //This value should be 7372800
+  mdp << " / sum_traj = " << sum_tr << endl;
 }
